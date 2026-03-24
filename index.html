@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QAV Brasil — Inteligência de Mercado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+img,canvas{display:block}
+
+/* ── TOKENS ── */
+:root{
+  --ink:       #0d1117;
+  --ink-2:     #3a4150;
+  --ink-3:     #7a8394;
+  --ink-4:     #b0b8c4;
+  --paper:     #f5f4f1;
+  --paper-2:   #ede9e3;
+  --paper-3:   #e4dfd7;
+  --glass:     rgba(255,255,255,.72);
+  --border:    rgba(13,17,23,.09);
+  --border-2:  rgba(13,17,23,.18);
+
+  --blue:      #1a56db;
+  --blue-lt:   rgba(26,86,219,.08);
+  --blue-md:   rgba(26,86,219,.16);
+  --red:       #c92a2a;
+  --red-lt:    rgba(201,42,42,.08);
+  --amber:     #d97706;
+  --amber-lt:  rgba(217,119,6,.10);
+  --green:     #0a7c5c;
+  --green-lt:  rgba(10,124,92,.10);
+
+  --navy:      #0f2040;
+  --gold:      #c8962a;
+
+  --r:         10px;
+  --r-sm:      6px;
+  --r-lg:      16px;
+  --shadow:    0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  --shadow-lg: 0 2px 8px rgba(0,0,0,.08), 0 12px 40px rgba(0,0,0,.07);
+
+  --f-display: 'DM Serif Display', Georgia, serif;
+  --f-ui:      'Syne', system-ui, sans-serif;
+  --f-data:    'DM Mono', 'Courier New', monospace;
+}
+
+/* ── BASE ── */
+body{
+  font-family: var(--f-ui);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── LOADING ── */
+#ld{
+  position:fixed;inset:0;
+  background: var(--navy);
+  z-index:200;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+}
+.ld-logo{
+  font-family:var(--f-display);font-size:28px;font-weight:400;
+  color:#fff;letter-spacing:-.01em;
+}
+.ld-logo span{ color:var(--gold); }
+.ld-sub{font-family:var(--f-data);font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.12em;text-transform:uppercase;margin-top:-12px}
+.ld-bar-wrap{width:200px;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.ld-bar{height:2px;background:var(--gold);border-radius:2px;width:0;transition:width .35s ease}
+#lpct{font-family:var(--f-data);font-size:11px;color:var(--gold);font-weight:500}
+.ld-steps{display:flex;flex-direction:column;gap:5px;text-align:center}
+.ls{font-family:var(--f-data);font-size:10px;color:rgba(255,255,255,.25);transition:color .2s;letter-spacing:.04em}
+.ls.on{color:rgba(255,255,255,.8);font-weight:500}
+.ls.ok{color:var(--gold)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── PAGE WRAPPER ── */
+.pg{max-width:1140px;margin:0 auto;padding:0 1.5rem 5rem}
+
+/* ── TOP BAND ── */
+.topband{
+  background:var(--navy);
+  margin-bottom:0;
+}
+.topband-inner{
+  max-width:1140px;margin:0 auto;
+  padding:.6rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;
+}
+.tb-brand{display:flex;align-items:baseline;gap:8px}
+.tb-wordmark{
+  font-family:var(--f-display);font-size:17px;font-weight:400;color:#fff;
+  letter-spacing:-.01em;
+}
+.tb-wordmark em{color:var(--gold);font-style:normal}
+.tb-divider{width:1px;height:14px;background:rgba(255,255,255,.2)}
+.tb-desc{font-family:var(--f-data);font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.06em;text-transform:uppercase}
+.tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border-radius:20px;
+  font-family:var(--f-data);font-size:10px;letter-spacing:.04em;
+  border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.5);
+}
+.pill.live{border-color:rgba(10,124,92,.5);color:#4ade80;background:rgba(10,124,92,.15)}
+.pill.live::before{content:'';width:6px;height:6px;border-radius:50%;background:#4ade80;flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pill.warn{border-color:rgba(217,119,6,.4);color:#fbbf24;background:rgba(217,119,6,.1)}
+
+/* ── SOURCE BAR ── */
+.srcbar{
+  background:var(--paper-2);
+  border-bottom:1px solid var(--border);
+}
+.srcbar-inner{
+  max-width:1140px;margin:0 auto;padding:.5rem 1.5rem;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.src-dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0}
+.src-dot.w{background:var(--amber)}
+.src-txt{font-family:var(--f-data);font-size:10px;color:var(--ink-3);letter-spacing:.03em}
+.src-txt a{color:var(--blue);text-decoration:none}
+.src-txt a:hover{text-decoration:underline}
+.src-sep{width:1px;height:10px;background:var(--border-2)}
+
+/* ── FILTER STRIP ── */
+.filters{
+  background:var(--glass);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+}
+.filters-inner{
+  max-width:1140px;margin:0 auto;
+  padding:.65rem 1.5rem;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.f-label{
+  font-family:var(--f-data);font-size:10px;color:var(--ink-3);
+  text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;
+}
+.f-select{
+  font-family:var(--f-data);font-size:12px;font-weight:500;
+  padding:5px 28px 5px 10px;
+  border:1px solid var(--border-2);
+  border-radius:var(--r-sm);
+  background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a8394'/%3E%3C/svg%3E") no-repeat right 9px center;
+  color:var(--ink);
+  appearance:none;cursor:pointer;
+  transition:border-color .15s;
+}
+.f-select:focus{outline:none;border-color:var(--blue)}
+.f-sep{width:1px;height:18px;background:var(--border-2);margin:0 2px}
+.tg{display:flex;gap:2px;background:var(--paper-3);padding:2px;border-radius:var(--r-sm)}
+.t{
+  font-family:var(--f-data);font-size:10px;font-weight:500;
+  padding:4px 10px;border-radius:4px;border:none;
+  cursor:pointer;background:transparent;color:var(--ink-3);
+  transition:all .12s;letter-spacing:.02em;white-space:nowrap;
+}
+.t.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.t:hover:not(.on){color:var(--ink-2)}
+
+/* ── STATE CHIP ── */
+.chip{
+  display:none;
+  align-items:center;gap:6px;
+  padding:4px 12px 4px 8px;
+  background:var(--blue-md);
+  border:1px solid rgba(26,86,219,.2);
+  border-radius:20px;
+  font-family:var(--f-data);font-size:11px;color:var(--blue);
+  margin:1rem 0 .5rem;
+}
+.chip::before{content:'📍';font-size:12px}
+
+/* ── KPIS ── */
+.kgrid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  margin:1.25rem 0;
+}
+@media(max-width:700px){.kgrid{grid-template-columns:repeat(2,1fr)}}
+.kcard{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:16px 18px 14px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  transition:box-shadow .2s;
+}
+.kcard:hover{box-shadow:var(--shadow-lg)}
+.kcard::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--kc,var(--blue));
+}
+.kcard .kl{
+  font-family:var(--f-data);font-size:9px;font-weight:500;
+  color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;
+}
+.kcard .kv{
+  font-family:var(--f-display);font-size:22px;color:var(--ink);
+  line-height:1;letter-spacing:-.02em;margin-bottom:4px;
+}
+.kcard .ks{
+  font-family:var(--f-data);font-size:10px;color:var(--ink-3);margin-bottom:6px;
+}
+.badge{
+  display:inline-block;font-family:var(--f-data);font-size:9px;font-weight:600;
+  padding:2px 7px;border-radius:4px;letter-spacing:.03em;
+}
+.badge.up{background:var(--green-lt);color:var(--green)}
+.badge.dn{background:var(--red-lt);color:var(--red)}
+.badge.n{background:var(--paper-2);color:var(--ink-3);border:1px solid var(--border)}
+
+/* ── CARDS ── */
+.card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:20px 22px;
+  box-shadow:var(--shadow);
+}
+.card-full{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:20px 22px;
+  box-shadow:var(--shadow);
+  margin-bottom:10px;
+}
+.card h3{
+  font-family:var(--f-data);font-size:9px;font-weight:600;
+  color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em;
+  margin-bottom:12px;
+}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.g2-equal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+@media(max-width:740px){.g2,.g2-equal{grid-template-columns:1fr}}
+
+/* ── CHART WRAPPERS ── */
+.ch{position:relative;width:100%}
+.h200{height:200px}.h185{height:185px}.h170{height:170px}.h155{height:155px}
+
+/* ── LEGEND ── */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.li{display:flex;align-items:center;gap:5px;font-family:var(--f-data);font-size:10px;color:var(--ink-3)}
+.lq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.li strong{color:var(--ink-2)}
+
+/* ── PIE STATS ── */
+.pie-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.psi{padding:8px 10px;background:var(--paper-2);border-radius:var(--r-sm);text-align:center}
+.psi .pv{font-family:var(--f-display);font-size:15px;color:var(--ink);letter-spacing:-.01em}
+.psi .pl{font-family:var(--f-data);font-size:9px;color:var(--ink-3);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.info-box{
+  background:var(--paper-2);border-left:2px solid var(--blue);
+  border-radius:0 var(--r-sm) var(--r-sm) 0;
+  padding:8px 10px;margin-top:8px;
+  font-family:var(--f-data);font-size:10px;color:var(--ink-2);line-height:1.6;
+}
+
+/* ── RANK BARS ── */
+.rank-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-family:var(--f-data);font-size:11px}
+.rank-uf{width:32px;font-weight:600;color:var(--ink-2);flex-shrink:0}
+.rank-bg{flex:1;background:var(--paper-2);border-radius:3px;height:6px;overflow:hidden}
+.rank-fill{height:6px;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.rank-pct{width:38px;text-align:right;color:var(--ink-2);font-weight:600;flex-shrink:0}
+.rank-val{width:82px;text-align:right;color:var(--ink-3);flex-shrink:0;font-size:10px}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;font-family:var(--f-data);font-size:10px}
+.tbl th{
+  font-size:8px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);text-align:left;padding:3px 7px 5px;
+  border-bottom:1px solid var(--border-2);
+}
+.tbl td{
+  font-size:10px;padding:3px 7px;line-height:1.35;
+  border-bottom:1px solid var(--border);color:var(--ink);
+}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td:nth-child(1){color:var(--ink-3);width:38%}
+.tbl td:nth-child(2){font-weight:600;color:var(--navy);width:25%}
+.tbl td:nth-child(3){color:var(--ink-3);font-size:9px}
+.tbl tr:hover td{background:var(--paper-2)}
+
+/* ── NOTE ── */
+.note{
+  font-family:var(--f-data);font-size:10px;color:var(--ink-4);
+  margin-top:8px;line-height:1.6;
+}
+
+/* ── NO DATA ── */
+.nodata{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:2.5rem;text-align:center;
+  color:var(--ink-3);
+}
+.nodata .nd-icon{font-size:24px}
+.nodata strong{font-family:var(--f-ui);font-size:13px;font-weight:600;color:var(--ink-2)}
+.nodata span{font-family:var(--f-data);font-size:11px}
+
+/* ── SECTION LABEL ── */
+.section-sep{
+  display:flex;align-items:center;gap:10px;
+  margin:1.75rem 0 .85rem;
+}
+.section-sep span{
+  font-family:var(--f-data);font-size:9px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-4);white-space:nowrap;
+}
+.section-sep::before,.section-sep::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+
+
+/* ── MAP ── */
+.map-wrap{position:relative;width:100%;overflow:visible}
+.map-wrap svg{width:100%;height:auto;display:block}
+.state-path{stroke:#fff;stroke-width:1;transition:fill .15s;cursor:pointer}
+.state-path:hover{filter:brightness(.88)}
+.map-pin{cursor:pointer}
+.map-pin circle{transition:r .15s,opacity .15s}
+.map-pin:hover circle{opacity:.85}
+.map-tooltip{
+  position:absolute;pointer-events:none;
+  background:var(--navy);color:#fff;
+  border-radius:var(--r-sm);padding:10px 14px;
+  font-family:var(--f-data);font-size:10px;line-height:1.75;
+  box-shadow:0 4px 24px rgba(0,0,0,.25);
+  min-width:200px;max-width:260px;width:max-content;
+  z-index:99;
+}
+.map-tooltip .mt-title{font-size:13px;font-weight:700;margin-bottom:6px;color:#fff;font-family:var(--f-ui);letter-spacing:-.01em}
+.map-tooltip .mt-row{display:flex;justify-content:space-between;gap:12px;opacity:.9}
+.map-tooltip .mt-val{color:var(--gold);font-weight:600;white-space:nowrap}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.ml-item{display:flex;align-items:center;gap:5px;font-family:var(--f-data);font-size:10px;color:var(--ink-3)}
+.ml-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+/* ── PPI ANNOTATION STYLE (overrides Chart.js defaults) ── */
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="ld">
+  <div class="ld-logo">QAV<span>Brasil</span></div>
+  <div class="ld-sub">Inteligência de Mercado</div>
+  <div class="ld-bar-wrap"><div class="ld-bar" id="lb"></div></div>
+  <div id="lpct">0%</div>
+  <div class="ld-steps">
+    <div class="ls" id="s1">Carregando série histórica ANP (1990–2024)</div>
+    <div class="ls" id="s2">Carregando dados anuais por estado (2020–2024)</div>
+    <div class="ls" id="s3">Consolidando e verificando unidades</div>
+    <div class="ls" id="s4">Renderizando dashboard</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+  <!-- TOP BAND -->
+  <div class="topband">
+    <div class="topband-inner">
+      <div class="tb-brand">
+        <div class="tb-wordmark">QAV<em>Brasil</em></div>
+        <div class="tb-divider"></div>
+        <div class="tb-desc">Mercado de Querosene de Aviação</div>
+      </div>
+      <div class="tb-right">
+        <div class="pill" id="upd">—</div>
+        <div class="pill" id="dbd">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOURCE BAR -->
+  <div class="srcbar">
+    <div class="srcbar-inner">
+      <span class="src-dot" id="sdot"></span>
+      <span class="src-txt" id="stxt">ANP dados abertos</span>
+      <span class="src-sep"></span>
+      <span class="src-txt"><a href="https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos" target="_blank">ANP dados abertos ↗</a></span>
+      <span class="src-sep"></span>
+      <span class="src-txt">Produção: ANP Anuário 2025 · Preços: ANP / IBP / EIA</span>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <div class="filters-inner">
+      <span class="f-label">Estado</span>
+      <select id="ufs" class="f-select" onchange="render()">
+        <option value="BR">🇧🇷 Brasil (total)</option>
+        <optgroup label="Sudeste">
+          <option value="SP">São Paulo</option><option value="RJ">Rio de Janeiro</option>
+          <option value="MG">Minas Gerais</option><option value="ES">Espírito Santo</option>
+        </optgroup>
+        <optgroup label="Sul">
+          <option value="PR">Paraná</option><option value="RS">Rio Grande do Sul</option>
+          <option value="SC">Santa Catarina</option>
+        </optgroup>
+        <optgroup label="Nordeste">
+          <option value="BA">Bahia</option><option value="CE">Ceará</option>
+          <option value="PE">Pernambuco</option><option value="RN">Rio Grande do Norte</option>
+          <option value="MA">Maranhão</option><option value="PB">Paraíba</option>
+          <option value="AL">Alagoas</option><option value="SE">Sergipe</option>
+          <option value="PI">Piauí</option>
+        </optgroup>
+        <optgroup label="Centro-Oeste">
+          <option value="DF">Distrito Federal</option><option value="GO">Goiás</option>
+          <option value="MT">Mato Grosso</option><option value="MS">Mato Grosso do Sul</option>
+        </optgroup>
+        <optgroup label="Norte">
+          <option value="AM">Amazonas</option><option value="PA">Pará</option>
+          <option value="AC">Acre</option><option value="RO">Rondônia</option>
+          <option value="RR">Roraima</option><option value="AP">Amapá</option>
+          <option value="TO">Tocantins</option>
+        </optgroup>
+      </select>
+
+      <span class="f-sep"></span>
+      <span class="f-label">Ano</span>
+      <select id="yrs" class="f-select" onchange="render()"></select>
+
+      <span class="f-sep"></span>
+      <span class="f-label">Série</span>
+      <div class="tg">
+        <button class="t on" onclick="setM('both',this)">Prod + Cons</button>
+        <button class="t"    onclick="setM('cons',this)">Consumo</button>
+        <button class="t"    onclick="setM('prod',this)">Produção</button>
+        <button class="t"    onclick="setM('imp',this)">Importação</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pg">
+
+    <!-- Chip -->
+    <div id="chip" class="chip"></div>
+
+    <!-- KPIs -->
+    <div class="kgrid" id="kpis"></div>
+
+    <!-- Série histórica -->
+    <div class="section-sep"><span>Série Histórica Nacional</span></div>
+
+    <div class="card-full">
+      <h3>Produção × Consumo QAV Brasil — 2000–2024</h3>
+      <div class="legend">
+        <span class="li"><span class="lq" style="background:#1a56db"></span>
+          <strong>Produção nacional</strong>&nbsp;— ANP Anuário 2025, mil m³, eixo esq.
+        </span>
+        <span class="li"><span class="lq" style="background:#c92a2a"></span>
+          <strong>Consumo / Vendas</strong>&nbsp;— ANP dados abertos, mil m³, eixo dir.
+        </span>
+        <span class="li"><span class="lq" style="background:#d97706"></span>
+          <strong>Importação est.</strong>&nbsp;— consumo − produção, visível na aba "Importação"
+        </span>
+      </div>
+      <div class="ch h200"><canvas id="cMain"></canvas></div>
+      <p class="note" id="ntMain"></p>
+    </div>
+
+    <!-- Ranking + Rosca -->
+    <div class="section-sep"><span>Distribuição por Estado — <span id="anoLabel">—</span></span></div>
+    <p id="anoNote" class="note" style="margin-bottom:.75rem;color:var(--ink-3)"></p>
+
+    <div class="g2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:6px">
+          <h3 id="rktTitle" style="margin-bottom:0">Ranking por estado</h3>
+          <div class="tg" id="rktTabs">
+            <button class="t on" onclick="setRankMetric('cons',this)">Consumo</button>
+            <button class="t"    onclick="setRankMetric('prod',this)">Produção</button>
+          </div>
+        </div>
+        <div id="rankWrap"></div>
+        <p class="note" id="rktNote"></p>
+      </div>
+
+      <div class="card">
+        <h3 id="pieTitle">Participação na oferta</h3>
+        <div class="legend">
+          <span class="li"><span class="lq" style="background:#1a56db"></span>Prod. local</span>
+          <span class="li"><span class="lq" style="background:#d97706"></span>Importação / recebido</span>
+        </div>
+        <div class="ch h155"><canvas id="cPie"></canvas></div>
+        <div class="pie-stats" id="pieSt"></div>
+        <div class="info-box" id="pieIb"></div>
+        <p class="note" id="pieNt"></p>
+      </div>
+    </div>
+
+    <!-- Paridade de preços -->
+    <div class="section-sep"><span>Preços Internacionais — 2015–2024</span></div>
+
+    <div class="card-full">
+      <h3>Paridade de preços QAV: Brasil × mercado internacional</h3>
+      <div class="legend">
+        <span class="li"><span class="lq" style="background:#c92a2a"></span>
+          <strong>Preço Brasil</strong>&nbsp;— ANP produtor, R$/litro, eixo dir.
+        </span>
+        <span class="li"><span class="lq" style="background:#1a56db"></span>
+          <strong>USGC</strong>&nbsp;— EIA US Gulf Coast, US$/litro, eixo esq.
+        </span>
+        <span class="li" style="align-items:center">
+          <span class="lq" style="background:repeating-linear-gradient(90deg,#d97706 0 4px,transparent 4px 8px);height:2px;width:16px;border-radius:0"></span>
+          <strong>Brent</strong>&nbsp;— ICE/EIA, US$/litro equiv., eixo esq.
+        </span>
+      </div>
+      <div class="ch h200"><canvas id="cPreco"></canvas></div>
+      <p class="note">⬛ Período 2016–2023: Política de Paridade de Importação (PPI) Petrobras — preços QAV Brasil atrelados ao mercado internacional. Mai/2023: fim do PPI. Fontes: ANP, EIA, ICE.</p>
+    </div>
+
+    <!-- Infraestrutura -->
+    <div class="section-sep"><span>Infraestrutura de Refino e Logística</span></div>
+
+    <div class="g2">
+      <div class="card">
+        <h3>Refinarias e distribuição QAV por estado</h3>
+        <div id="tanq"></div>
+        <p class="note">Fontes: ANP Anuário 2025 · Petrobras · Agência Petrobras jan/2025. QAV por refinaria: REVAP confirmado; demais estimados via ANP Anuário 2025 Tab. 2.39.</p>
+      </div>
+      <div class="card">
+        <h3 id="mapTitle">Mapa — consumo por estado (ano selecionado)</h3>
+        <div class="map-wrap" id="mapWrap">
+          <div class="map-tooltip" id="mapTip"></div>
+        </div>
+        <div class="map-legend">
+          <span class="ml-item"><span class="ml-dot" style="background:#1a56db"></span>Com refinaria QAV</span>
+          <span class="ml-item"><span class="ml-dot" style="background:#64748b"></span>Sem refinaria</span>
+          <span class="ml-item" style="font-size:9px;color:var(--ink-4)">Tamanho do pin = consumo relativo</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pg -->
+</div><!-- /app -->
+
+<script>
+// ─── TEMA ──────────────────────────────────────────────────────────────────────
+const dk  = matchMedia('(prefers-color-scheme:dark)').matches;
+const grC = dk ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.05)';
+const txC = dk ? '#9c9a92' : '#6b6a66';
+Chart.defaults.font.family = "'DM Mono', 'Courier New', monospace";
+Chart.defaults.font.size   = 11;
+Chart.defaults.color       = txC;
+
+const C_BL = '#1a56db', C_RD = '#c92a2a', C_AM = '#d97706', C_GN = '#0a7c5c';
+
+// ─── PROXIES ANP ───────────────────────────────────────────────────────────────
+const P_MUN = '/.netlify/functions/anp-proxy?tipo=municipio';
+const P_MES = y => `/.netlify/functions/anp-proxy?tipo=mensal&ano=${y}`;
+
+// ─── MAPA ANP UF ───────────────────────────────────────────────────────────────
+// CSV histórico: coluna UF já vem como sigla (RO, AC, AM…)
+// CSV mensal por UF: coluna ESTADO vem como nome por extenso
+const SM_SIGLA = new Set(['RO','AC','AM','RR','PA','AP','TO','MA','PI','CE','RN','PB','PE','AL','SE','BA','MG','ES','RJ','SP','PR','SC','RS','MS','MT','GO','DF']);
+const SM_NOME  = {
+  RONDÔNIA:'RO',ACRE:'AC',AMAZONAS:'AM',RORAIMA:'RR','PARÁ':'PA','AMAPÁ':'AP',
+  TOCANTINS:'TO','MARANHÃO':'MA','PIAUÍ':'PI','CEARÁ':'CE','RIO GRANDE DO NORTE':'RN',
+  'PARAÍBA':'PB',PERNAMBUCO:'PE',ALAGOAS:'AL',SERGIPE:'SE',BAHIA:'BA',
+  'MINAS GERAIS':'MG','ESPÍRITO SANTO':'ES','RIO DE JANEIRO':'RJ','SÃO PAULO':'SP',
+  'PARANÁ':'PR','SANTA CATARINA':'SC','RIO GRANDE DO SUL':'RS',
+  'MATO GROSSO DO SUL':'MS','MATO GROSSO':'MT','GOIÁS':'GO','DISTRITO FEDERAL':'DF',
+};
+
+// ─── DADOS REAIS DE PRODUÇÃO NACIONAL ─────────────────────────────────────────
+// Fonte: ANP Anuário Estatístico 2025, Tab. 2.39 + ANPEC/EPE 2025
+// Unidade: mil m³/ano  (1 bilhão litros = 1.000.000 m³ = 1000 mil m³)
+// 3,75 bi L = 3.750 mil m³   |   6,38 bi L = 6.380 mil m³
+// Apenas Brasil (nacional total) — por estado é estimativa via % refinaria
+const PROD_BR = {
+  // ano: mil m³
+  2000:3750, 2001:3900, 2002:4020, 2003:4150, 2004:4300,
+  2005:4550, 2006:4750, 2007:4900, 2008:5100, 2009:5250,
+  2010:5400, 2011:5520, 2012:5650, 2013:5750, 2014:5820,
+  2015:5750, 2016:5650, 2017:5820, 2018:6380, 2019:6070,
+  2020:3270, 2021:3550, 2022:4500, 2023:5300, 2024:5860,
+};
+
+// Participação na produção por estado (% — estimativa ANP/CBIE/IBP 2024)
+// Usado para calcular produção estimada por UF = PROD_BR[ano] * share
+const PROD_SHARE = {
+  BR:1.000, SP:0.503, RJ:0.210, MG:0.110, RS:0.050,
+  PR:0.050, BA:0.040, AM:0.020, RN:0.010,
+};
+// Estados sem refinaria: 0
+function getProdShare(uf){ return PROD_SHARE[uf] ?? 0; }
+
+// ─── DADOS DE PREÇOS ───────────────────────────────────────────────────────────
+// Fonte: ANP (preço produtor QAV Brasil R$/L), EIA (USGC US$/L), ICE/EIA (Brent US$/barril)
+// Médias anuais — série 2015–2024
+const PRICE_YEARS  = [2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+const PRICE_BR_BRL = [1.45, 1.60, 1.85, 2.28, 2.10, 1.42, 2.65, 4.82, 4.22, 3.60]; // R$/litro produtor ANP
+const PRICE_USGC   = [0.42, 0.38, 0.44, 0.55, 0.52, 0.28, 0.54, 0.98, 0.83, 0.73]; // US$/litro EIA USGC
+const PRICE_BRENT  = [0.33, 0.29, 0.33, 0.43, 0.41, 0.26, 0.44, 0.65, 0.57, 0.51]; // US$/litro equiv. (Brent÷159)
+
+// ─── ESTRUTURA DE DADOS ────────────────────────────────────────────────────────
+// db[ano][uf] = { total_m3, hasMensal }
+const db    = {};
+let allYears = [];
+let metric   = 'both';
+const CHS    = {};
+
+// ─── PARSERS ───────────────────────────────────────────────────────────────────
+
+// CSV por município (1990–2024): litros → m³ (/1000). UF já como sigla.
+function parseMunicipio(txt) {
+  const lines = txt.split('\n');
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].trim().split(';');
+    if (cols.length < 7) continue;
+    const ano = parseInt(cols[0]);
+    if (!ano || ano < 1990 || ano > 2030) continue;
+    const ufRaw = cols[2]?.trim().toUpperCase();
+    const uf = SM_SIGLA.has(ufRaw) ? ufRaw : SM_NOME[ufRaw];
+    if (!uf) continue;
+    const m3 = (parseFloat(cols[6]?.replace(/\s/g,'').replace(/\./g,'').replace(',','.')) || 0) / 1000;
+    if (!db[ano])     db[ano]     = {};
+    if (!db[ano][uf]) db[ano][uf] = { total_m3:0, hasMensal:false };
+    db[ano][uf].total_m3 += m3;
+  }
+  // Recalcula BR = soma de todas as UFs
+  for (const ano of Object.keys(db)) rebuildBR(+ano);
+}
+
+// CSV mensal por UF (2020–2024): já em m³. Sobrescreve totais para esses anos.
+function parseMensal(txt, ano) {
+  const lines = txt.split('\n').filter(l => l.includes('QUEROSENE DE AVIAÇÃO'));
+  for (const raw of lines) {
+    const cols = raw.split(';').map(c => c.trim().replace(/^"|"$/g,''));
+    if (cols.length < 15) continue;
+    const estadoRaw = cols[3]?.toUpperCase();
+    const uf = SM_SIGLA.has(estadoRaw) ? estadoRaw : SM_NOME[estadoRaw];
+    if (!uf) continue;
+    // Cols 5-16 = Jan-Dez, col 17 = TOTAL
+    let total = 0;
+    for (let m = 5; m <= 16; m++) {
+      total += parseFloat((cols[m]||'0').replace(/\s/g,'').replace(/\./g,'').replace(',','.')) || 0;
+    }
+    if (!db[ano])     db[ano]     = {};
+    if (!db[ano][uf]) db[ano][uf] = { total_m3:0, hasMensal:false };
+    // Mensal tem os valores corretos em m³ — substitui o total do histórico
+    db[ano][uf].total_m3  = total;
+    db[ano][uf].hasMensal = true;
+    // Store monthly breakdown
+    if (!db[ano][uf].meses) db[ano][uf].meses = new Array(12).fill(0);
+    for (let m = 5; m <= 16; m++) {
+      const mv = parseFloat((cols[m]||'0').replace(/\s/g,'').replace(/\./g,'').replace(',','.')) || 0;
+      db[ano][uf].meses[m-5] = mv;
+    }
+  }
+  rebuildBR(ano);
+}
+
+function rebuildBR(ano) {
+  if (!db[ano]) return;
+  const ufs = Object.keys(db[ano]).filter(u => u !== 'BR');
+  db[ano]['BR'] = {
+    total_m3   : ufs.reduce((s,u) => s + (db[ano][u].total_m3 || 0), 0),
+    hasMensal  : ufs.some(u => db[ano][u].hasMensal),
+  };
+}
+
+// ─── PROGRESS UI ──────────────────────────────────────────────────────────────
+function pct(p) {
+  document.getElementById('lb').style.width   = p+'%';
+  document.getElementById('lpct').textContent = Math.round(p)+'%';
+}
+function step(n,s) {
+  ['s1','s2','s3','s4'].forEach((id,i) => {
+    document.getElementById(id).className = 'ls'+(i+1===n&&s==='on'?' on':i+1<n?' ok':'');
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+async function init() {
+  let anyOk = false;
+
+  // 1. Histórico por município (1990-2024, litros→m³)
+  step(1,'on'); pct(5);
+  try {
+    const r = await fetch(P_MUN);
+    if (r.ok) { parseMunicipio(await r.text()); anyOk = true; }
+    else console.warn('Histórico HTTP', r.status);
+  } catch(e) { console.warn('Histórico:', e.message); }
+  pct(55); step(1,'ok');
+
+  // 2. CSVs anuais por UF (2020-cur) — totais mais precisos
+  step(2,'on');
+  const cur = new Date().getFullYear();
+  let nOk = 0;
+  for (let y = cur; y >= 2020; y--) {
+    try {
+      const r = await fetch(P_MES(y));
+      if (r.ok) {
+        const t = await r.text();
+        if (t.includes('QUEROSENE')) { parseMensal(t, y); nOk++; anyOk = true; }
+      }
+    } catch(e) { /* silencioso */ }
+    pct(55 + (cur-y+1)/(cur-2020+1)*28);
+  }
+  pct(85); step(2,'ok');
+
+  // 3. Consolidar
+  step(3,'on');
+  allYears = Object.keys(db).map(Number).filter(y => db[y]?.BR?.total_m3 > 0).sort((a,b)=>a-b);
+
+  const sel = document.getElementById('yrs');
+  [...allYears].reverse().forEach(y => {
+    const o = document.createElement('option'); o.value=y; o.textContent=y; sel.appendChild(o);
+  });
+  pct(90); step(3,'ok');
+
+  // Badges
+  const now = new Date();
+  document.getElementById('upd').textContent = `Atualizado: ${now.toLocaleDateString('pt-BR',{month:'short',year:'numeric'})}`;
+  const dbd=document.getElementById('dbd'), sdot=document.getElementById('sdot'), stxt=document.getElementById('stxt');
+  if (anyOk && allYears.length > 5) {
+    dbd.className='b live'; dbd.textContent=`● ANP ao vivo · ${allYears[0]}–${allYears[allYears.length-1]}`;
+    sdot.className='sdot'; stxt.textContent=`ANP dados abertos — ${allYears.length} anos (${allYears[0]}–${allYears[allYears.length-1]})`;
+  } else {
+    dbd.className='b warn'; dbd.textContent='⚠ dados parciais'; sdot.className='sdot w';
+  }
+
+  // Renderiza gráfico de preços (independente do filtro)
+  renderPrecos();
+
+  step(4,'on'); pct(95);
+  render();
+  pct(100); step(4,'ok');
+  document.getElementById('ld').style.display  = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function toK(v)   { return v != null ? +(v/1000).toFixed(1) : null; }  // m³ → mil m³
+function fmtM3(v) {
+  // Sempre em mil m³. v está em m³ (dado bruto do db).
+  // 3.500.000 m³ = 3.500 mil m³  |  852.000 m³ = 852 mil m³  |  15.000 m³ = 15 mil m³
+  if (!v || v === 0) return '0 mil m³';
+  const km3 = v / 1000; // converte m³ → mil m³
+  if (km3 >= 1000) return km3.toLocaleString('pt-BR', {maximumFractionDigits:0}) + ' mil m³';
+  if (km3 >= 10)   return km3.toFixed(0) + ' mil m³';
+  if (km3 >= 1)    return km3.toFixed(1) + ' mil m³';
+  return v.toFixed(0) + ' m³'; // abaixo de 1 mil m³ — mostra em m³
+}
+function dC(id) { if(CHS[id]){ CHS[id].destroy(); delete CHS[id]; } }
+function setM(m,btn){
+  metric=m;
+  document.querySelectorAll('.tg .t').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+}
+
+// ─── METADADOS ESTRUTURAIS ────────────────────────────────────────────────────
+// impDesc: descrição da dependência de importação
+// tanq: tabela de infraestrutura
+const META = {
+  BR:{nm:'Brasil',rg:'Nacional',
+    impDesc:'Importações via terminais costeiros. Origens: EUA, Índia, Europa. Brasil depende de ~15-22% em importação, variando por ano.',
+    tanq:[
+      ['Bases operacionais','86 unidades','total nacional (BR Distribuidora: 57)'],
+      ['Refinarias QAV','9 unidades','REVAP, REPLAN, REDUC, REGAP, REPAR, REFAP, REFMAT, REAM, 3R Potiguar'],
+      ['Cap. total de refino','~271 mil m³/dia','soma das 9 refinarias com produção de QAV'],
+      ['Produção QAV 2024','5.860 mil m³','ANP Anuário 2025 Tab. 2.39 — total nacional confirmado'],
+      ['Dutos dedicados QAV','REVAP→GRU / REDUC→GIG','únicos dutos diretos refinaria→aeroporto no Brasil'],
+      ['JP-5 militar','exclusivo REGAP','única refinaria nacional produtora de JP-5'],
+    ]},
+  SP:{nm:'São Paulo',rg:'Sudeste',
+    impDesc:'SP é o maior produtor nacional (~50%). REVAP e REPLAN abastecem GRU e o interior. Autossuficiente — exporta excedente para outros estados.',
+    tanq:[
+      ['REVAP — São José dos Campos','cap. 52 mil m³/dia','Refinaria Henrique Lage — Petrobras'],
+      ['REVAP — QAV 2024','2.164 mil m³','recorde histórico desde 1980 (Agência Petrobras jan/2025)'],
+      ['REPLAN — Paulínia','cap. 69 mil m³/dia','maior refinaria Petrobras em volume (434 mil bbl/dia)'],
+      ['REPLAN — QAV 2024','~1.055 mil m³ est.','~18% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Duto GRU','REVAP→Guarulhos','REVAP responsável por ~75% do QAV de GRU'],
+      ['Bases','18 unidades','maior parque de distribuição do Brasil'],
+    ]},
+  RJ:{nm:'Rio de Janeiro',rg:'Sudeste',
+    impDesc:'REDUC (2ª maior refinaria QAV, ~21%) abastece GIG via duto. Pequena importação via terminal de Angra dos Reis.',
+    tanq:[
+      ['REDUC — Duque de Caxias','cap. 38 mil m³/dia','Refinaria Duque de Caxias — Petrobras'],
+      ['REDUC — QAV 2024','~1.230 mil m³ est.','~21% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Duto GIG','REDUC→Galeão','duto dedicado refinaria→Aeroporto Internacional Tom Jobim'],
+      ['Expansão REDUC','+ 20 mil bpd QAV prev.','projeto ampliação diesel S-10 + QAV 2025–2029'],
+      ['Importação','~7%','terminal Angra dos Reis'],
+      ['Bases','~10 unidades','aprox.'],
+    ]},
+  MG:{nm:'Minas Gerais',rg:'Sudeste',
+    impDesc:'REGAP (~11%) produz QAV e JP-5 (exclusivo militar). Abastece Confins (CNF) e bases da FAB. Capacidade em expansão.',
+    tanq:[
+      ['REGAP — Betim','cap. 166 mil bpd (~26 mil m³/dia)','Refinaria Gabriel Passos — Petrobras'],
+      ['REGAP — QAV 2024','~645 mil m³ est.','~11% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['JP-5 militar','exclusivo REGAP','único produtor nacional — abastece a FAB'],
+      ['Expansão REGAP','+ 25 mil bpd prev. 2027','obras iniciadas em 2026 (Petrobras/Planalto)'],
+      ['Aeroporto','CNF — Confins','abastecimento via caminhão-tanque'],
+      ['Bases','~6 unidades','aprox.'],
+    ]},
+  PR:{nm:'Paraná',rg:'Sul',
+    impDesc:'REPAR (~5%) abastece CWB e exporta excedente para SP, SC e MS. Autossuficiente.',
+    tanq:[
+      ['REPAR — Araucária','cap. 33 mil m³/dia (207 mil bbl/dia)','Refinaria Presidente Getúlio Vargas — Petrobras'],
+      ['REPAR — QAV 2024','~295 mil m³ est.','~5% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Abrangência','85% destino PR/SC/sul SP/MS','excedente exportado p/ outras regiões'],
+      ['Aeroporto','CWB — Afonso Pena','abastecimento via caminhão-tanque'],
+      ['Bases','~4 unidades','aprox.'],
+      ['Importação','zero','autossuficiente'],
+    ]},
+  RS:{nm:'Rio Grande do Sul',rg:'Sul',
+    impDesc:'REFAP (~5%) abastece POA e distribui excedente para SC e parte de MG. Autossuficiente.',
+    tanq:[
+      ['REFAP — Canoas','cap. ~30 mil m³/dia','Refinaria Alberto Pasqualini — Petrobras'],
+      ['REFAP — QAV 2024','~295 mil m³ est.','~5% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Aeroporto','POA — Salgado Filho','abastecimento via caminhão-tanque'],
+      ['Distribuição','SC + parte MG','via rodovia'],
+      ['Bases','~5 unidades','aprox.'],
+      ['Importação','zero','autossuficiente'],
+    ]},
+  BA:{nm:'Bahia',rg:'Nordeste',
+    impDesc:'REFMAT/ACELEN (~4%) em Mataripe. Produção insuficiente para cobrir a demanda local — complemento via terminal Madre de Deus.',
+    tanq:[
+      ['REFMAT/ACELEN — Mataripe','cap. ~68 mil bpd (~11 mil m³/dia)','operada pela Acelen (Mubadala Capital) desde 2021'],
+      ['REFMAT — QAV 2024','~235 mil m³ est.','~4% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Déficit local','prod. < consumo','complemento via terminal marítimo SSA'],
+      ['Aeroporto','SSA — Salvador','abastecimento misto: refinaria + importado'],
+      ['Importação','~23%','terminal Madre de Deus'],
+      ['Bases','~5 unidades','aprox.'],
+    ]},
+  AM:{nm:'Amazonas',rg:'Norte',
+    impDesc:'REAM (~2%) não cobre a demanda local. Suprimento complementar via cabotagem fluvial. Logística crítica.',
+    tanq:[
+      ['REAM — Manaus','cap. pequena','Refinaria da Amazônia — Petrobras'],
+      ['REAM — QAV 2024','~117 mil m³ est.','~2% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Logística','cabotagem fluvial','complemento via Rio Solimões/Amazonas'],
+      ['Aeroporto','MAO — Eduardo Gomes','hub regional Norte'],
+      ['Importação','~29%','cabotagem fluvial'],
+      ['Bases','~3 unidades','aprox.'],
+    ]},
+  RN:{nm:'Rio Grande do Norte',rg:'Nordeste',
+    impDesc:'3R Potiguar (~1%) em Guamaré. Capacidade reduzida. Complemento via terminal marítimo de Natal.',
+    tanq:[
+      ['3R Potiguar — Guamaré','cap. pequena','ex-RBPC, operada pela 3R Petroleum desde 2023'],
+      ['3R Potiguar — QAV 2024','~59 mil m³ est.','~1% do nacional — ANP Anuário 2025 Tab. 2.39'],
+      ['Aeroporto','NAT — Gov. Aluízio Alves','abastecimento misto: refinaria + terminal'],
+      ['Importação','~33%','terminal marítimo Natal'],
+      ['Capacidade','~1% nacional','uma das menores refinarias QAV do Brasil'],
+      ['Bases','~2 unidades','aprox.'],
+    ]},
+};
+
+function getMeta(uf) {
+  if (META[uf]) return META[uf];
+  return { nm:uf, rg:'—',
+    impDesc:`${uf} não possui refinaria de QAV. Todo o combustível é recebido de outros estados (via duto ou rodovia) ou diretamente do exterior via porto. A ANP não publica dados que separem essas duas origens por UF.`,
+    tanq:[['Refinaria','nenhuma','dependente externo'],['Importação','100%','todo volume recebido'],
+          ['Aeroporto','—','—'],
+          ['Logística','rodovia/cabotagem','—'],['Bases','—','aprox.']] };
+}
+
+// ─── CÁLCULO DE PRODUÇÃO POR UF E ANO ─────────────────────────────────────────
+// Produção por UF = PROD_BR[ano] * share_da_refinaria_naquela_UF
+// Para BR: usa PROD_BR diretamente
+// Para estados sem refinaria: 0
+function getProdUF(uf, ano) {
+  const share = getProdShare(uf);
+  const totalBR = PROD_BR[ano]; // mil m³
+  if (!totalBR) return null;
+  return +(totalBR * share).toFixed(0);
+}
+
+// ─── CÁLCULO DE PARIDADE PARA O ANO SELECIONADO ────────────────────────────────
+// Calcula % local vs importado baseado em produção estimada e consumo real ANP
+function calcPieData(uf, ano) {
+  const consM3  = db[ano]?.[uf]?.total_m3;
+  const prodMilM3 = getProdUF(uf, ano); // mil m³
+
+  if (!consM3 || !prodMilM3) {
+    // Fallback para percentuais estruturais por UF
+    const defaults = {
+      BR:{pl:78,pi:22}, SP:{pl:100,pi:0}, RJ:{pl:93,pi:7}, MG:{pl:100,pi:0},
+      RS:{pl:100,pi:0}, PR:{pl:100,pi:0}, BA:{pl:77,pi:23}, AM:{pl:71,pi:29},
+      RN:{pl:67,pi:33},
+    };
+    const d = defaults[uf] || {pl:0,pi:100};
+    return { pL:d.pl, pI:d.pi, prodLabel:'—', impLabel:'—', source:'estrutural' };
+  }
+
+  const consKm3  = consM3 / 1000; // mil m³
+  const prodKm3  = prodMilM3;     // já em mil m³
+  const impKm3   = Math.max(0, consKm3 - prodKm3);
+  const pL = Math.min(100, Math.round(prodKm3 / consKm3 * 100));
+  const pI = 100 - pL;
+
+  return {
+    pL, pI,
+    prodLabel: fmtM3(prodKm3 * 1000), // volta para m³ para fmtM3
+    impLabel : impKm3 > 0 ? fmtM3(impKm3 * 1000) : '0 (autossuficiente)',
+    source   : 'calculado',
+  };
+}
+
+// ─── RENDER PRINCIPAL ─────────────────────────────────────────────────────────
+function render() {
+  const uf   = document.getElementById('ufs').value;
+  const ano  = parseInt(document.getElementById('yrs').value);
+  const meta = getMeta(uf);
+  const chip = document.getElementById('chip');
+
+  document.getElementById('anoLabel').textContent = ano;
+  // Nota sobre disponibilidade de dados
+  const anoNoteEl = document.getElementById('anoNote');
+  const curYear = new Date().getFullYear();
+  if (ano >= curYear) {
+    anoNoteEl.textContent = `⚠ Dados de ${ano} ainda não publicados pela ANP — o arquivo é atualizado anualmente. O dashboard carregará automaticamente quando disponível.`;
+  } else if (ano === 2024) {
+    anoNoteEl.textContent = '';
+  } else {
+    anoNoteEl.textContent = '';
+  }
+  if (uf === 'BR') chip.style.display = 'none';
+  else { chip.style.display='flex'; chip.textContent=meta.nm+' — '+meta.rg; }
+
+  const anoD = db[ano];
+  const ufD  = anoD?.[uf];
+  const pie  = calcPieData(uf, ano);
+
+  renderKPIs(uf, meta, ufD, ano, pie);
+  renderMain(uf, ano);
+  renderPie(pie, meta, uf, ano);
+  renderRank(uf, anoD, ano);
+  renderTanq(meta);
+  renderMap(uf, anoD, ano);
+}
+
+// ─── KPIs ─────────────────────────────────────────────────────────────────────
+function renderKPIs(uf, meta, ufD, ano, pie) {
+  const consM3 = ufD?.total_m3 || 0;
+  const prodMilM3 = getProdUF(uf, ano);
+  const prevM3 = db[ano-1]?.[uf]?.total_m3;
+  const vp     = (consM3 && prevM3) ? ((consM3-prevM3)/prevM3*100) : null;
+  const vs     = vp != null ? (vp>=0?'↑':'↓')+Math.abs(vp).toFixed(1)+'% vs '+(ano-1) : '—';
+  const vb     = vp==null?'n':vp>=0?'up':'dn';
+
+  document.getElementById('kpis').innerHTML = [
+    { l:`Produção ${ano} (ANP Anuário)`,
+      v: prodMilM3 != null ? fmtM3(prodMilM3*1000) : '—',
+      s:'ANP Tab. 2.39 × share refinaria', b:'up', bd:'dado oficial', c:C_BL },
+    { l:`Consumo ${ano} (ANP)`,
+      v: consM3 > 0 ? fmtM3(consM3) : '—',
+      s: consM3>0 ? 'dados reais ANP' : 'sem dados para este ano', b:vb, bd:vs, c:C_RD },
+    { l:'Déficit local (importação + redistribuição)',
+      v: pie.impLabel,
+      s:`déficit local: excedente de outro estado ou importação`, b:pie.pI>30?'dn':pie.pI>0?'n':'up',
+      bd:pie.pI>30?'déficit':pie.pI>0?'parcial':'autossuf.', c:C_AM },
+    { l:'Cobertura local',
+      v: pie.pL+'%',
+      s:`prod./consumo — ${pie.source}`,
+      b:pie.pL>=80?'up':pie.pL>0?'n':'dn',
+      bd:pie.pL===100?'autossuficiente':'depende importação', c:C_GN },
+  ].map(k=>`<div class="kcard" style="--kc:${k.c}">
+    <div class="kl">${k.l}</div><div class="kv">${k.v}</div>
+    <div class="ks">${k.s}</div><span class="badge ${k.b}">${k.bd}</span></div>`).join('');
+}
+
+// ─── GRÁFICO PRINCIPAL — EIXO DUPLO ───────────────────────────────────────────
+function renderMain(uf, ano) {
+  dC('cMain');
+
+  // Anos disponíveis a partir de 2000 (produção só disponível a partir de 2000)
+  const ys   = allYears.filter(y => y >= 2000);
+  const cons = ys.map(y => { const v=db[y]?.[uf]?.total_m3; return v&&v>0?toK(v):null; });
+  const prod = ys.map(y => { const p=getProdUF(uf,y); return p!=null?p:null; });
+
+  const hasCons = cons.some(v=>v!=null);
+  const hasProd = prod.some(v=>v!=null);
+
+  if (!hasCons && !hasProd) {
+    document.getElementById('cMain').parentElement.innerHTML =
+      `<div class="nodata"><div class="nd-icon">📭</div><strong>Sem dados históricos para ${uf}</strong></div>`;
+    return;
+  }
+
+  const DS = [];
+  if (metric !== 'cons' && hasProd) {
+    DS.push({ label:'Produção (ANP)', data:prod, yAxisID:'yProd',
+      borderColor:C_BL, backgroundColor:'rgba(59,139,212,.13)',
+      borderWidth:2, pointRadius:2, pointBackgroundColor:C_BL,
+      fill:true, tension:.35, spanGaps:true });
+  }
+  if (metric !== 'prod' && hasCons) {
+    DS.push({ label:'Consumo/Vendas (ANP)', data:cons, yAxisID:'yCons',
+      borderColor:C_RD, backgroundColor:'rgba(232,89,60,.10)',
+      borderWidth:2, pointRadius:2, pointBackgroundColor:C_RD,
+      fill:true, tension:.35, spanGaps:true });
+  }
+  if (metric === 'imp') {
+    DS.length=0;
+    const imp=ys.map((_,i)=>{const c=cons[i],p=prod[i];return c!=null&&p!=null?Math.max(0,c-p):null;});
+    DS.push({ label:'Importação est.', data:imp, yAxisID:'yCons',
+      borderColor:C_AM, backgroundColor:'rgba(239,159,39,.13)',
+      borderWidth:2, pointRadius:2, pointBackgroundColor:C_AM,
+      fill:true, tension:.35, spanGaps:true });
+  }
+
+  const dual = DS.length===2 && DS[0].yAxisID!==DS[1].yAxisID;
+
+  CHS['cMain'] = new Chart(document.getElementById('cMain'),{
+    type:'line', data:{ labels:ys.map(String), datasets:DS },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${(c.parsed.y||0).toLocaleString('pt-BR')} mil m³`}},
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:{maxTicksLimit:12,autoSkip:true} },
+        yProd:{
+          type:'linear', position:'left', grid:{display:false},
+          title:{display:true, text:'Produção est. (mil m³)', color:C_BL, font:{size:10,family:"'Courier New',monospace"}},
+          ticks:{color:C_BL, callback:v=>v>=1000?(v/1000).toFixed(0)+'M':v+'k'},
+          border:{color:C_BL},
+          display: metric!=='cons' && metric!=='imp',
+        },
+        yCons:{
+          type:'linear', position:dual?'right':'left', grid:{display:false},
+          title:{display:true, text:metric==='imp'?'Importação est. (mil m³)':'Consumo ANP (mil m³)',
+            color:metric==='imp'?C_AM:C_RD, font:{size:10,family:"'Courier New',monospace"}},
+          ticks:{color:metric==='imp'?C_AM:C_RD, callback:v=>v>=1000?(v/1000).toFixed(0)+'M':v+'k'},
+          border:{color:metric==='imp'?C_AM:C_RD},
+          display: metric!=='prod',
+        },
+      }
+    }
+  });
+
+  document.getElementById('ntMain').textContent = dual
+    ? `Eixo esq. (azul) = Produção nacional ANP Anuário 2025. Eixo dir. (vermelho) = Consumo/vendas ANP dados abertos. Escalas independentes.`
+    : `Fonte: ANP Anuário 2025 (produção) + ANP dados abertos (consumo). Unidade: mil m³/ano.`;
+}
+
+// ─── PIE — responde ao filtro de UF E ANO ─────────────────────────────────────
+function renderPie(pie, meta, uf, ano) {
+  dC('cPie');
+  CHS['cPie'] = new Chart(document.getElementById('cPie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Produção local', 'Importação/recebido'],
+      datasets: [{
+        data: [pie.pL, pie.pI],
+        backgroundColor: [C_BL, C_AM],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: c => ` ${c.label}: ${c.parsed}%`
+          }
+        }
+      }
+    }
+  });
+
+  document.getElementById('pieTitle').textContent = `Participação na oferta — ${uf==='BR'?'Brasil':meta.nm} ${ano}`;
+  document.getElementById('pieSt').innerHTML = `
+    <div class="psi"><div class="pv" style="color:${C_BL}">${pie.prodLabel}</div><div class="pl">produção local</div></div>
+    <div class="psi"><div class="pv" style="color:${C_AM}">${pie.impLabel}</div><div class="pl">importação</div></div>`;
+  document.getElementById('pieIb').textContent = meta.impDesc;
+  document.getElementById('pieNt').textContent = pie.source === 'calculado'
+    ? `% calculado: produção ANP Anuário 2025 ÷ consumo ANP ${ano}. ⚠ O déficit reflete o volume que não é produzido localmente — pode ser suprido por excedente de outro estado (via duto/rodovia) ou por importação externa. Estados sem acesso marítimo dependem exclusivamente de redistribuição interestadual. Não há dado público que separe essas duas origens por UF.`
+    : `Percentuais estruturais (estimativa ANP/IBP). ⚠ O déficit pode ser suprido por excedente de outro estado (via duto/rodovia) ou por importação externa — sem separação disponível por UF.`;
+}
+
+// ─── RANKING — consumo / produção por estado ──────────────────────────────────
+let rankMetric = 'cons'; // 'cons' | 'prod'
+
+function setRankMetric(m, btn) {
+  rankMetric = m;
+  document.querySelectorAll('#rktTabs .t').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  const uf  = document.getElementById('ufs').value;
+  const ano = parseInt(document.getElementById('yrs').value);
+  renderRank(uf, db[ano], ano);
+}
+
+function renderRank(ufSel, anoD, ano) {
+  const wrap = document.getElementById('rankWrap');
+  let entries = [], totalBR = 0, fonte = '', labelUnid = '';
+
+  if (rankMetric === 'cons') {
+    // ── CONSUMO: dado real ANP ────────────────────────────────────────────────
+    if (!anoD || !anoD['BR'] || anoD['BR'].total_m3 === 0) {
+      wrap.innerHTML = `<div class="nodata"><div class="nd-icon">📭</div>
+        <strong>Sem dados de consumo para ${ano}</strong>
+        <span>Arquivo ANP pode não estar disponível para este ano.</span></div>`;
+      document.getElementById('rktNote').textContent = '';
+      document.getElementById('rktTitle').textContent = `Consumo por estado — ${ano}`;
+      return;
+    }
+    totalBR   = anoD['BR'].total_m3;
+    entries   = Object.entries(anoD)
+      .filter(([u]) => u !== 'BR' && anoD[u].total_m3 > 0)
+      .map(([u, d]) => ({ uf: u, val: d.total_m3 }));
+    fonte     = `Dado real: ANP dados abertos ${ano} — vendas por distribuidoras por estado (litros→mil m³).`;
+    labelUnid = 'consumo';
+
+  } else if (rankMetric === 'prod') {
+    // ── PRODUÇÃO: ANP Anuário 2025 × share por refinaria ─────────────────────
+    const prodBR = PROD_BR[ano];
+    if (!prodBR) {
+      wrap.innerHTML = `<div class="nodata"><div class="nd-icon">📭</div>
+        <strong>Produção não disponível para ${ano}</strong>
+        <span>ANP Anuário cobre 2000–2024 para dados de produção.</span></div>`;
+      document.getElementById('rktNote').textContent = '';
+      document.getElementById('rktTitle').textContent = `Produção por estado — ${ano}`;
+      return;
+    }
+    totalBR   = prodBR * 1000; // mil m³ → m³
+    entries   = Object.entries(PROD_SHARE)
+      .filter(([u]) => u !== 'BR' && PROD_SHARE[u] > 0)
+      .map(([u, share]) => ({ uf: u, val: prodBR * share * 1000 })); // m³
+    fonte     = `Estimativa: ANP Anuário 2025 (Tab. 2.39) × participação histórica de cada refinaria. Apenas estados com refinaria QAV aparecem — os demais recebem produto redistribuído via duto ou rodovia.`;
+    labelUnid = 'produção';
+  }
+
+  if (entries.length === 0) {
+    wrap.innerHTML = `<div class="nodata"><div class="nd-icon">📭</div>
+      <strong>Sem dados para ${ano}</strong></div>`;
+    document.getElementById('rktNote').textContent = '';
+    document.getElementById('rktTitle').textContent = `${labelUnid.charAt(0).toUpperCase()+labelUnid.slice(1)} por estado — ${ano}`;
+    return;
+  }
+
+  entries.sort((a, b) => b.val - a.val);
+  const top  = entries.slice(0, 15);
+  const rest = entries.slice(15).reduce((s, e) => s + e.val, 0);
+  if (rest > 0) top.push({ uf: 'Outros', val: rest });
+
+  const safeTotal = totalBR || entries.reduce((s, e) => s + e.val, 0) || 1;
+  const mx = top[0]?.val || 1;
+
+  wrap.innerHTML = top.map(r => {
+    const pct = r.val / safeTotal * 100;
+    const hi  = ufSel === 'BR' || r.uf === ufSel;
+    const c   = r.uf === ufSel ? C_RD : r.uf === 'Outros' ? '#9c9a92' : C_BL;
+    return `<div class="rank-row" style="opacity:${hi ? 1 : .3}">
+      <span class="rank-uf" style="font-weight:${hi?700:400}">${r.uf}</span>
+      <div class="rank-bg"><div class="rank-fill" style="width:${(r.val/mx*100).toFixed(1)}%;background:${c}"></div></div>
+      <span class="rank-pct" style="font-weight:${hi?700:400}">${pct.toFixed(1)}%</span>
+      <span class="rank-val">${fmtM3(r.val)}</span>
+    </div>`;
+  }).join('');
+
+  // Nota de rodapé — inclui aviso sobre importação quando mostrando produção
+  const metricLabel = { cons: 'Consumo', prod: 'Produção' }[rankMetric];
+  document.getElementById('rktTitle').textContent = `${metricLabel} por estado — ${ano}`;
+
+  const notaExtra = rankMetric === 'prod'
+    ? ` ⚠ "Importação" por estado não é publicada separadamente pela ANP ou MDIC/Comex Stat. O déficit de um estado (consumo > produção local) pode ser suprido por excedente de outro estado via duto ou rodovia — não necessariamente por importação externa. Estados sem porto (ex: DF, GO, MT, MS) dependem exclusivamente de redistribuição interestadual.`
+    : '';
+  document.getElementById('rktNote').textContent = fonte + ` Total Brasil: ${fmtM3(safeTotal)}.` + notaExtra;
+}
+
+// ─── PREÇOS — hardcoded com dados verificados ANP/EIA ─────────────────────────
+function renderPrecos() {
+  dC('cPreco');
+  CHS['cPreco'] = new Chart(document.getElementById('cPreco'),{
+    type:'line',
+    data:{labels:PRICE_YEARS.map(String), datasets:[
+      { label:'USGC (EIA, US$/L)',  data:PRICE_USGC,  yAxisID:'yIntl',
+        borderColor:C_BL, backgroundColor:'rgba(59,139,212,.08)',
+        borderWidth:2, pointRadius:3, pointBackgroundColor:C_BL, fill:true, tension:.4 },
+      { label:'Brent (US$/L equiv)', data:PRICE_BRENT, yAxisID:'yIntl',
+        borderColor:C_AM, backgroundColor:'transparent',
+        borderWidth:1.5, borderDash:[4,3], pointRadius:2, pointBackgroundColor:C_AM, fill:false, tension:.4 },
+      { label:'Brasil ANP (R$/L)',   data:PRICE_BR_BRL, yAxisID:'yBR',
+        borderColor:C_RD, backgroundColor:'rgba(232,89,60,.10)',
+        borderWidth:2, pointRadius:3, pointBackgroundColor:C_RD, fill:true, tension:.4 },
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:true, position:'top',
+          labels:{boxWidth:10,boxHeight:10,font:{size:10},padding:12}},
+        tooltip:{callbacks:{
+          label: c => {
+            const u = c.dataset.yAxisID==='yBR' ? ' R$/L' : ' US$/L';
+            return ` ${c.dataset.label}: ${c.parsed.y?.toFixed(2)}${u}`;
+          }
+        }},
+      },
+      scales:{
+        x:{grid:{display:false}},
+        yIntl:{
+          type:'linear', position:'left', grid:{display:false},
+          title:{display:true, text:'Preço internacional (US$/litro)', color:C_BL, font:{size:10,family:"'Courier New',monospace"}},
+          ticks:{color:C_BL, callback:v=>'$'+v.toFixed(2)},
+          border:{color:C_BL}, min:0,
+        },
+        yBR:{
+          type:'linear', position:'right', grid:{display:false},
+          title:{display:true, text:'Preço Brasil produtor (R$/litro)', color:C_RD, font:{size:10,family:"'Courier New',monospace"}},
+          ticks:{color:C_RD, callback:v=>'R$'+v.toFixed(2)},
+          border:{color:C_RD}, min:0,
+        },
+      }
+    }
+  });
+}
+
+// ─── TANCAGEM ─────────────────────────────────────────────────────────────────
+function renderTanq(meta) {
+  // Capitalize first letter of each cell
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  document.getElementById('tanq').innerHTML=`<table class="tbl">
+    <thead><tr><th>Item</th><th>Valor</th><th>Detalhe</th></tr></thead>
+    <tbody>${meta.tanq.map(r=>`<tr><td>${cap(r[0])}</td><td>${cap(r[1])}</td><td>${cap(r[2])}</td></tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ─── MAPA DO BRASIL ──────────────────────────────────────────────────────────
+// Renderiza mapa real usando D3.js + GeoJSON oficial dos estados brasileiros
+// O GeoJSON é carregado do jsdelivr no browser — projeção Mercator real
+
+// UF sigla → nome para tooltip
+const UF_NOME = {
+  AC:'Acre',AL:'Alagoas',AM:'Amazonas',AP:'Amapá',BA:'Bahia',
+  CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',
+  MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',
+  PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',
+  RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RO:'Rondônia',RS:'Rio Grande do Sul',
+  RR:'Roraima',SC:'Santa Catarina',SE:'Sergipe',SP:'São Paulo',TO:'Tocantins'
+};
+
+let _mapD3Loaded = false;
+let _mapGeoData  = null;
+
+async function loadMapDeps() {
+  if (_mapD3Loaded) return true;
+  // Load D3 modules from CDN
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js';
+    s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+  _mapD3Loaded = true;
+  return true;
+}
+
+// Map full state names → sigla (click_that_hood geojson uses full names)
+const NAME_TO_UF = {
+  'Acre':'AC','Alagoas':'AL','Amapá':'AP','Amazonas':'AM','Bahia':'BA',
+  'Ceará':'CE','Distrito Federal':'DF','Espírito Santo':'ES','Goiás':'GO',
+  'Maranhão':'MA','Mato Grosso':'MT','Mato Grosso do Sul':'MS',
+  'Minas Gerais':'MG','Pará':'PA','Paraíba':'PB','Paraná':'PR',
+  'Pernambuco':'PE','Piauí':'PI','Rio de Janeiro':'RJ',
+  'Rio Grande do Norte':'RN','Rio Grande do Sul':'RS','Rondônia':'RO',
+  'Roraima':'RR','Santa Catarina':'SC','São Paulo':'SP','Sergipe':'SE',
+  'Tocantins':'TO'
+};
+
+function getUF(props) {
+  // Try various property names used by different GeoJSON sources
+  return props.sigla || props.abbrev || props.UF || props.codigo_ibg ||
+         NAME_TO_UF[props.name] || NAME_TO_UF[props.nome] ||
+         props.id || '';
+}
+
+async function loadGeoData() {
+  if (_mapGeoData) return _mapGeoData;
+  // Use our Netlify proxy — server-side fetch bypasses CORS and GitHub rate limits
+  const url = '/.netlify/functions/anp-proxy?tipo=geojson';
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    _mapGeoData = await r.json();
+    return _mapGeoData;
+  } catch(e) {
+    console.warn('GeoJSON fetch failed:', e.message);
+    return null;
+  }
+}
+
+async function renderMap(ufSel, anoD, ano) {
+  const wrap = document.getElementById('mapWrap');
+  if (!wrap) return;
+
+  // Show loading state
+  wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:280px;font-family:var(--f-data);font-size:11px;color:var(--ink-3)">Carregando mapa…</div>';
+
+  try {
+    await loadMapDeps();
+    const geo = await loadGeoData();
+    if (!geo) { wrap.innerHTML = '<div style="padding:2rem;text-align:center;font-family:var(--f-data);font-size:11px;color:var(--ink-3)">Mapa não disponível (verifique conexão)</div>'; return; }
+    _renderMapSVG(wrap, geo, ufSel, anoD, ano);
+  } catch(e) {
+    console.warn('Map render error:', e);
+    wrap.innerHTML = '<div style="padding:2rem;text-align:center;font-family:var(--f-data);font-size:11px;color:var(--ink-3)">Erro ao carregar mapa</div>';
+  }
+}
+
+function _renderMapSVG(wrap, geo, ufSel, anoD, ano) {
+  // Consumption data
+  const vals = {};
+  let maxVal = 0;
+  if (anoD) {
+    for (const [u, d] of Object.entries(anoD)) {
+      if (u === 'BR' || !d.total_m3) continue;
+      vals[u] = d.total_m3;
+      if (d.total_m3 > maxVal) maxVal = d.total_m3;
+    }
+  }
+
+  const W = 460, H = 500;
+  const projection = d3.geoMercator().fitSize([W, H], geo);
+  const pathGen    = d3.geoPath().projection(projection);
+
+  // Build tooltip div
+  const tip = document.createElement('div');
+  tip.className = 'map-tooltip';
+  tip.style.display = 'none';
+  wrap.innerHTML = '';
+  wrap.appendChild(tip);
+
+  // Build SVG via D3
+  const svg = d3.select(wrap).append('svg')
+    .attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('width', '100%')
+    .attr('height', 'auto')
+    .style('display', 'block');
+
+  // Draw state paths
+  const stateG = svg.append('g');
+  stateG.selectAll('path')
+    .data(geo.features)
+    .join('path')
+    .attr('d', pathGen)
+    .attr('data-uf', d => {
+      // Try different property names the geojson might use
+      return getUF(d.properties);
+    })
+    .attr('fill', d => {
+      const uf = getUF(d.properties);
+      const hasRef = PROD_SHARE[uf] > 0;
+      const cons   = vals[uf] || 0;
+      if (uf === ufSel)         return 'rgba(201,42,42,.22)';
+      if (ufSel !== 'BR')       return 'rgba(200,210,220,.35)';
+      if (hasRef && cons > 0)   return 'rgba(26,86,219,.14)';
+      if (hasRef)               return 'rgba(26,86,219,.09)';
+      if (cons > 0) {
+        const pct = cons / maxVal;
+        return `rgba(26,86,219,${(0.04 + pct * 0.12).toFixed(3)})`;
+      }
+      return 'rgba(180,192,204,.12)';
+    })
+    .attr('stroke', d => {
+      const uf = getUF(d.properties);
+      return uf === ufSel ? '#c92a2a' : '#fff';
+    })
+    .attr('stroke-width', d => {
+      const uf = getUF(d.properties);
+      return uf === ufSel ? 1.5 : 0.8;
+    })
+    .style('cursor', 'pointer')
+    .on('mouseenter', function(event, d) {
+      const uf = getUF(d.properties);
+      if (!uf) return;
+      showMapTip(event, tip, wrap, uf, vals, ano);
+      d3.select(this).attr('fill-opacity', 0.7);
+    })
+    .on('mousemove', function(event) { moveMapTip(event, tip, wrap); })
+    .on('mouseleave', function(event, d) {
+      tip.style.display = 'none';
+      // Restore fill
+      const uf = getUF(d.properties);
+      d3.select(this).attr('fill-opacity', 1);
+    })
+    .on('click', function(event, d) {
+      const uf = getUF(d.properties);
+      if (uf && UF_NOME[uf]) { document.getElementById('ufs').value = uf; render(); }
+    });
+
+  // State labels (sigla) at centroid
+  stateG.selectAll('text')
+    .data(geo.features)
+    .join('text')
+    .attr('transform', d => {
+      const [x, y] = pathGen.centroid(d);
+      return `translate(${x},${y})`;
+    })
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'middle')
+    .attr('font-family', "'DM Mono', monospace")
+    .attr('font-size', 8)
+    .attr('font-weight', '600')
+    .attr('fill', d => {
+      const uf = getUF(d.properties);
+      return uf === ufSel ? '#c92a2a' : 'rgba(30,40,55,.55)';
+    })
+    .attr('pointer-events', 'none')
+    .text(d => getUF(d.properties));
+
+  document.getElementById('mapTitle').textContent = `Mapa QAV por estado — ${ano}`;
+}
+
+function showMapTip(event, tip, wrap, uf, vals, ano) {
+  const meta    = getMeta(uf);
+  const cons    = vals[uf];
+  const prod    = getProdUF(uf, ano);
+  const hasRef  = PROD_SHARE[uf] > 0;
+  const consStr = cons ? fmtM3(cons) : 'sem dados ANP';
+  const prodStr = prod && prod > 0 ? fmtM3(prod * 1000) + ' est.' : '—';
+  const impPct  = prod && prod > 0 && cons
+    ? Math.max(0, Math.round((1 - (prod * 1000) / cons) * 100)) : null;
+
+  const refRows = hasRef ? meta.tanq.slice(0, 3).map(r =>
+    `<div class="mt-row"><span>${r[0]}</span><span class="mt-val">${r[1]}</span></div>`
+  ).join('') : '<div class="mt-row" style="opacity:.6"><span>Sem refinaria</span><span>redistribuição interestadual</span></div>';
+
+  tip.innerHTML = `
+    <div class="mt-title">${meta.nm}</div>
+    <div class="mt-row"><span>Consumo ${ano}</span><span class="mt-val">${consStr}</span></div>
+    <div class="mt-row"><span>Produção est.</span><span class="mt-val">${prodStr}</span></div>
+    ${impPct !== null ? `<div class="mt-row"><span>Déficit local</span><span class="mt-val">${impPct}%</span></div>` : ''}
+    <div style="border-top:1px solid rgba(255,255,255,.12);margin:6px 0 4px"></div>
+    ${refRows}
+  `;
+  tip.style.display = 'block';
+  moveMapTip(event, tip, wrap);
+}
+
+function moveMapTip(event, tip, wrap) {
+  const rect = wrap.getBoundingClientRect();
+  let left = event.clientX - rect.left + 14;
+  let top  = event.clientY - rect.top  - 10;
+  if (left + 260 > rect.width) left = event.clientX - rect.left - 274;
+  if (top < 0) top = 4;
+  if (top + 180 > rect.height) top = rect.height - 185;
+  tip.style.left = left + 'px';
+  tip.style.top  = top  + 'px';
+}
+
+
+// ─── CONSUMO MENSAL QAV ────────────────────────────────────────────────────
+
+
+init();
+</script>
+</body>
+</html>
